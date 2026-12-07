@@ -206,10 +206,13 @@ def build_target(spec: BuildSpec, runner: utils.Runner) -> None:
 
 
 def wait_for_free_space(server: builder_db.BuilderDB) -> None:
-    """Wait until there's at least 20% free space on /datadrive.
+    """Make sure there's enough free space on /datadrive to run a build.
 
-    If there's less than 50GB of free space on /datadrive file system, delete
-    finished builds and wait until enough tests finish that enough free space
+    First, delete oldest finished builds until there's at least 20% of free
+    space on /datadrive file system.  This never blocks.
+
+    Then, if there's still less than 50GB of free space, delete cargo target
+    directories and wait until enough tests finish that enough free space
     becomes available.  50GB threshold has been chosen to be able to finish any
     build even in the worst circumstances.  Considering that even the largest
     build does not exceed 15GB this should be a safe bet.
@@ -217,22 +220,28 @@ def wait_for_free_space(server: builder_db.BuilderDB) -> None:
     Args:
         server: Database to query for finished tests.
     """
+    min_free = 50_000_000_000
 
-    def enough_space() -> bool:
-        return psutil.disk_usage(str(utils.WORKDIR)).free >= 50_000_000_000
+    def free_space() -> int:
+        return psutil.disk_usage(str(utils.WORKDIR)).free
 
-    def clean_finished() -> bool:
-        bids = server.builds_without_pending_tests()
-        if bids:
-            utils.rmdirs(*[utils.BUILDS_DIR / str(bid) for bid in bids])
-            server.unassign_builds(bids)
-        return enough_space()
+    def clean_finished(want_free: int) -> bool:
+        if free_space() >= want_free:
+            return True
+        for bid in sorted(server.builds_without_pending_tests()):
+            if not server.unassign_finished_build(bid):
+                continue
+            utils.rmdirs(utils.BUILDS_DIR / str(bid))
+            if free_space() >= want_free:
+                return True
+        return False
 
-    if enough_space() or clean_finished():
+    total = psutil.disk_usage(str(utils.WORKDIR)).total
+    if clean_finished(max(total // 5, min_free)) or free_space() >= min_free:
         return
 
     utils.rmdirs(utils.REPO_DIR / 'target', utils.REPO_DIR / 'target_expensive')
-    if enough_space():
+    if free_space() >= min_free:
         return
 
     print(
@@ -241,7 +250,7 @@ def wait_for_free_space(server: builder_db.BuilderDB) -> None:
         file=sys.stderr)
     while True:
         time.sleep(5)
-        if clean_finished():
+        if clean_finished(min_free):
             break
     print('Got enough free space; continuing', file=sys.stderr)
 
