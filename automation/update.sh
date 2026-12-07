@@ -57,7 +57,6 @@ if $only_frontend; then
 	exit 0
 fi
 
-# setup-host.sh installs unit files only once; keep them in sync with the repo.
 for service in nayduck-ui nayduck-builder nayduck-worker; do
 	if has_service "$service"; then
 		sudo install -m 644 -t /etc/systemd/system/ -- \

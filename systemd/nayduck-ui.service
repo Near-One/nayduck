@@ -1,7 +1,6 @@
 [Unit]
 Description=NayDuck UI Server
 After=network.target
-# Never give up restarting (e.g. while the database is briefly down).
 StartLimitIntervalSec=0
 
 [Service]

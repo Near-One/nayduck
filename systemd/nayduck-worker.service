@@ -1,7 +1,6 @@
 [Unit]
 Description=NayDuck Worker
 After=network.target nayduck-local-ssd.service
-# Never give up restarting (e.g. while the database is briefly down).
 StartLimitIntervalSec=0
 
 [Service]
