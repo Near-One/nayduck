@@ -1,9 +1,11 @@
 [Unit]
 Description=NayDuck UI Server
 After=network.target
+StartLimitIntervalSec=0
 
 [Service]
 Restart=always
+RestartSec=10
 User=nayduck
 Group=nayduck
 WorkingDirectory=/home/nayduck/nayduck

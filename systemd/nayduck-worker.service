@@ -1,9 +1,11 @@
 [Unit]
 Description=NayDuck Worker
 After=network.target nayduck-local-ssd.service
+StartLimitIntervalSec=0
 
 [Service]
 Restart=always
+RestartSec=10
 User=nayduck
 Group=nayduck
 WorkingDirectory=/home/nayduck/nayduck

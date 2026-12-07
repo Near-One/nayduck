@@ -59,6 +59,14 @@ fi
 
 for service in nayduck-ui nayduck-builder nayduck-worker; do
 	if has_service "$service"; then
+		sudo install -m 644 -t /etc/systemd/system/ -- \
+			"/home/nayduck/nayduck/systemd/$service.service"
+	fi
+done
+sudo systemctl daemon-reload
+
+for service in nayduck-ui nayduck-builder nayduck-worker; do
+	if has_service "$service"; then
 		sudo systemctl restart "$service"
 	fi
 done
