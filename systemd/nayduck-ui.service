@@ -1,9 +1,12 @@
 [Unit]
 Description=NayDuck UI Server
 After=network.target
+# Never give up restarting (e.g. while the database is briefly down).
+StartLimitIntervalSec=0
 
 [Service]
 Restart=always
+RestartSec=10
 User=nayduck
 Group=nayduck
 WorkingDirectory=/home/nayduck/nayduck
