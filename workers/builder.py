@@ -229,8 +229,9 @@ def wait_for_free_space(server: builder_db.BuilderDB) -> None:
         if free_space() >= want_free:
             return True
         for bid in sorted(server.builds_without_pending_tests()):
+            if not server.unassign_finished_build(bid):
+                continue
             utils.rmdirs(utils.BUILDS_DIR / str(bid))
-            server.unassign_builds((bid,))
             if free_space() >= want_free:
                 return True
         return False

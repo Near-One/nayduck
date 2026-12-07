@@ -101,7 +101,19 @@ class BuilderDB(common_db.DB):
         scalars = self._exec(sql, ip=self._ipv4).scalars()
         return tuple(int(bid) for bid in scalars)
 
-    def unassign_builds(self, ids: typing.Sequence[int]) -> None:
-        """Unassigns given builds from any builder."""
-        sql = 'UPDATE builds SET builder_ip = 0 WHERE build_id IN ({})'
-        self._exec(sql.format(', '.join(str(int(bid)) for bid in ids)))
+    def unassign_finished_build(self, build_id: int) -> bool:
+        """Unassigns given build from this builder if it has no pending tests.
+
+        Returns:
+            Whether the build was unassigned.
+        """
+        sql = '''UPDATE builds
+                    SET builder_ip = 0
+                  WHERE build_id = :id
+                    AND builder_ip = :ip
+                    AND NOT EXISTS (
+                        SELECT 1 FROM tests
+                         WHERE tests.build_id = builds.build_id
+                           AND tests.status IN ('RUNNING', 'PENDING'))
+              RETURNING build_id'''
+        return self._exec(sql, id=build_id, ip=self._ipv4).first() is not None
